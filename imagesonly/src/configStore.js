@@ -14,16 +14,24 @@ function saveConfig() {
   fs.writeFileSync(CONFIG_PATH, JSON.stringify(config, null, 2));
 }
 
+function migrateGuildConfig(guildId) {
+  if (!config[guildId]) return;
+  // If we have the old format, convert to new format
+  if (!config[guildId].imageOnlyChannels && config[guildId].imageOnlyChannelId) {
+    config[guildId].imageOnlyChannels = [config[guildId].imageOnlyChannelId];
+    delete config[guildId].imageOnlyChannelId;
+  }
+  // Ensure array exists
+  if (!config[guildId].imageOnlyChannels) {
+    config[guildId].imageOnlyChannels = [];
+  }
+}
+
 function addImageOnlyChannel(guildId, channelId) {
   if (!config[guildId]) config[guildId] = {};
-  if (!config[guildId].imageOnlyChannels) {
-    // Migration/Init
-    config[guildId].imageOnlyChannels = [];
-    if (config[guildId].imageOnlyChannelId) {
-      config[guildId].imageOnlyChannels.push(config[guildId].imageOnlyChannelId);
-      delete config[guildId].imageOnlyChannelId;
-    }
-  }
+  
+  migrateGuildConfig(guildId);
+
   if (!config[guildId].imageOnlyChannels.includes(channelId)) {
     config[guildId].imageOnlyChannels.push(channelId);
     saveConfig();
@@ -32,22 +40,23 @@ function addImageOnlyChannel(guildId, channelId) {
 
 function getImageOnlyChannels(guildId) {
   if (!config[guildId]) return [];
-  // Migration on read if needed
-  if (!config[guildId].imageOnlyChannels && config[guildId].imageOnlyChannelId) {
-     config[guildId].imageOnlyChannels = [config[guildId].imageOnlyChannelId];
-     delete config[guildId].imageOnlyChannelId;
-     saveConfig();
+  
+  // Return either the new array OR the old single ID as an array (without modifying state/saving)
+  if (config[guildId].imageOnlyChannels) {
+    return config[guildId].imageOnlyChannels;
   }
-  return config[guildId].imageOnlyChannels || [];
+  
+  if (config[guildId].imageOnlyChannelId) {
+    return [config[guildId].imageOnlyChannelId];
+  }
+  
+  return [];
 }
 
 function removeImageOnlyChannel(guildId, channelId) {
   if (!config[guildId]) return false;
   
-  // Ensure we are working with the array
-  getImageOnlyChannels(guildId); 
-
-  if (!config[guildId].imageOnlyChannels) return false;
+  migrateGuildConfig(guildId);
 
   const index = config[guildId].imageOnlyChannels.indexOf(channelId);
   if (index > -1) {

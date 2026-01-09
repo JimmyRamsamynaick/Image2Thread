@@ -6,7 +6,7 @@
   "type": "commonjs",
   "scripts": {
     "start": "node index.js",
-    "dev": "nodemon index.js"
+    "dev": "nodemon --ignore config.json index.js"
   },
   "dependencies": {
     "discord.js": "^14.25.0",
